@@ -1,4 +1,5 @@
 import EventEmitter from "events";
+import { normalizeIp } from "./lib/clients-payload.js";
 
 export default class ClientManager extends EventEmitter {
     constructor() {
@@ -6,8 +7,9 @@ export default class ClientManager extends EventEmitter {
         this.connectedClients = [];
     }
 
-    addClient(client) {
-        this.connectedClients.push(client);
+    addClient(client, ip) {
+        // Keep the address, not the client: its socket is dead after disconnect.
+        this.connectedClients.push({ id: client.id, ip: normalizeIp(ip) });
         this.emit('clientAdded', client, this.connectedClients);
     }
 

@@ -3,6 +3,7 @@ import {loadCertificates, exit} from './lib/helper.js';
 import * as tls from "node:tls";
 import fetch from 'node-fetch';
 import ClientManager from './emitter.js';
+import { buildClientsPayload } from './lib/clients-payload.js';
 
 const aedes = new Aedes({
     protocolVersion: 4,
@@ -95,7 +96,7 @@ aedes.authenticate = async (client, username, password, callback) => {
 };
 
 aedes.on('client', async function (client) {
-    await sendConnectionStatus(client, true);
+    await sendConnectionStatus(client, true, client.conn?.remoteAddress);
     console.log(`Client connected: ${client.id}`);
 })
 aedes.on('publish', (packet, client) => {
@@ -136,7 +137,7 @@ aedes.on('connectionError', function (client, err) {
 connectedClients.on('clientAdded', (client, allClients) => {
     aedes.publish({
         topic: 'localkit/clients',
-        payload: JSON.stringify(allClients.map(c => c.id)),
+        payload: JSON.stringify(buildClientsPayload(allClients)),
         qos: 1,
         retain: true,
         dup: false,
@@ -145,16 +146,16 @@ connectedClients.on('clientAdded', (client, allClients) => {
 connectedClients.on('clientRemoved', (client, allClients) => {
     aedes.publish({
         topic: 'localkit/clients',
-        payload: JSON.stringify(allClients.map(c => c.id)),
+        payload: JSON.stringify(buildClientsPayload(allClients)),
         qos: 1,
         retain: false,
         dup: true,
     }, (err) => console.log(err));
 })
 
-async function sendConnectionStatus(client, state) {
+async function sendConnectionStatus(client, state, ip) {
     if (state) {
-        return connectedClients.addClient(client);
+        return connectedClients.addClient(client, ip);
     } 
     return connectedClients.removeClient(client);
     
